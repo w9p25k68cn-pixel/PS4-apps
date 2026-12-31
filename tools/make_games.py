@@ -9,7 +9,8 @@ def generate_games():
             "version": "01.57",
             "update_url": "https://www.orbispatches.com/CUSA00411",
             "mods_url": "",
-            "menu_mod_url": ""
+            "menu_mod_url": "",
+            "image_url": "https://example.com/cover.jpg"  # أضف هنا رابط صورة الغلاف
         }
     ]
 
