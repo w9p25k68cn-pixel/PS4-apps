@@ -3,8 +3,8 @@
 #  Edit identity ONCE below; it stays fixed across builds (name / id / icon).
 # ============================================================================
 
-# ---- Package identity (fixed) ----
-TITLE       := ShadCube4
+## ---- Package identity (fixed) ----
+TITLE       := Al-Ansari
 VERSION     := 01.00
 TITLE_ID    := SHAD00004
 CONTENT_ID  := IV0000-SHAD00004_00-SHADCUBE40000000
