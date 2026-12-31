@@ -1,7 +1,6 @@
 name: build
 
 on:
-
   push:
   workflow_dispatch:
 
@@ -14,7 +13,7 @@ jobs:
       - name: Install host deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y make curl libicu-dev libssl-dev clang lld
+          sudo apt-get install -y make curl libicu-dev clang lld
 
       - name: Install libssl1.1 (PkgTool.Core is .NET Core 3.1 and needs libssl1.1)
         run: |
@@ -52,6 +51,7 @@ jobs:
       - name: Build
         run: |
           export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+          export LD_LIBRARY_PATH=/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
           CLANG="$(find "$OO_PS4_TOOLCHAIN" -type f -name clang | head -1)"
           CLANGXX="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'clang++' | head -1)"
           LLD="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'ld.lld' | head -1)"
