@@ -19,11 +19,11 @@ jobs:
         run: |
           base="http://security.ubuntu.com/ubuntu/pool/main/o/openssl/"
           ver="$(curl -s "$base" \
-            | grep -oE 'libssl1\.1_1\.1\.1f-[0-9a-z.~+]+_amd64\.deb' \
-            | sed -E 's/^libssl1\.1_(.*)_amd64\.deb$/\1/' \
+            | grep -oE 'libssl\.1\_1\.1\.1f-[0-9a-z.~+]+_amd64\.deb' \
+            | sed -E 's/^libssl\.1\_1\.(.*)_amd64\.deb$/\1/' \
             | sort -V | tail -1)"
           echo "libssl1.1 version: $ver"
-          curl -sSL -o libssl1.1.deb "${base}libssl1.1_${ver}_amd64.deb"
+          curl -sSL -o libssl1.1.deb "${base}libssl1.1_1.1.1f-${ver}_amd64.deb"
           sudo dpkg -i libssl1.1.deb || sudo apt-get install -f -y
 
       - name: Download OpenOrbis toolchain (v0.5.4, LLVM 18)
@@ -33,7 +33,6 @@ jobs:
             -o oo.tar.gz
           mkdir -p "$HOME/oo"
           tar -xzf oo.tar.gz -C "$HOME/oo"
-          # locate the toolchain root (the dir that contains link.x)
           OO_ROOT="$(dirname "$(find "$HOME/oo" -name link.x | head -1)")"
           echo "OO_PS4_TOOLCHAIN=$OO_ROOT" >> "$GITHUB_ENV"
           echo "toolchain root: $OO_ROOT"
@@ -44,9 +43,13 @@ jobs:
           RS="$(find "$OO_PS4_TOOLCHAIN" -name right.sprx | head -1)"
           if [ -n "$RS" ]; then cp "$RS" sce_sys/about/right.sprx; echo "copied $RS"; else echo "right.sprx not found in toolchain"; fi
 
+      # خطوة توليد ملف الألعاب
+      - name: Generate games list
+        run: |
+          python3 your_script_or_generator.py
+
       - name: Build
         run: |
-          # prefer the toolchain's bundled clang/lld; fall back to system
           CLANG="$(find "$OO_PS4_TOOLCHAIN" -type f -name clang | head -1)"
           CLANGXX="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'clang++' | head -1)"
           LLD="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'ld.lld' | head -1)"
