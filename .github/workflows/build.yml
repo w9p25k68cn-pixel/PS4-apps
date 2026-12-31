@@ -18,18 +18,29 @@ jobs:
       - name: Install libssl1.1 (for .NET Core 3.1 / PkgTool)
         run: |
           set -e
-          # محاولة تثبيت libssl1.1 من مستودع أرشيف Ubuntu (قد يتغير توفره حسب الشبكة)
-          arch="amd64"
-          url="http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/"
-          deb="$(curl -fsSL "$url" | grep -oE "libssl1\.1_1\.1\.1[^\"']*_${arch}\.deb" | sort -V | tail -1 || true)"
-          if [ -z "$deb" ]; then
-            url="http://security.ubuntu.com/ubuntu/pool/main/o/openssl/"
-            deb="$(curl -fsSL "$url" | grep -oE "libssl1\.1_1\.1\.1[^\"']*_${arch}\.deb" | sort -V | tail -1 || true)"
+          echo "deb [trusted=yes] http://security.ubuntu.com/ubuntu jammy-security main" | sudo tee /etc/apt/sources.list.d/jammy-ssl.list
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/jammy-ssl.list" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0" || true
+
+          if sudo apt-get install -y --no-install-recommends libssl1.1; then
+            echo "Installed libssl1.1 via apt"
+          else
+            echo "APT failed, trying direct mirror fallback..."
+            urls=(
+              "https://mirrors.kernel.org/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb"
+              "https://launchpad.net/ubuntu/+archive/primary/+files/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb"
+            )
+            downloaded=0
+            for u in "${urls[@]}"; do
+              if curl -fsSL -A "Mozilla/5.0" -o libssl1.1.deb "$u"; then
+                downloaded=1
+                break
+              fi
+            done
+            test "$downloaded" -eq 1
+            sudo dpkg -i libssl1.1.deb || sudo apt-get install -f -y
           fi
-          echo "Selected deb: ${deb:-NONE}"
-          test -n "$deb"
-          curl -fsSL -o libssl1.1.deb "${url}${deb}"
-          sudo dpkg -i libssl1.1.deb || sudo apt-get install -f -y
+
+          sudo rm -f /etc/apt/sources.list.d/jammy-ssl.list
           sudo ldconfig
           ldconfig -p | grep -E 'libssl\.so\.1\.1|libcrypto\.so\.1\.1'
 
@@ -55,29 +66,7 @@ jobs:
             echo "right.sprx not found in toolchain"
           fi
 
+      # خطوة توليد ملف الألعاب
       - name: Generate games list
         run: |
-          python3 tools/make_games.py
-
-      - name: Build
-        env:
-          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
-          LD_LIBRARY_PATH: "/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu"
-        run: |
-          CLANG="$(find "$OO_PS4_TOOLCHAIN" -type f -name clang | head -1)"
-          CLANGXX="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'clang++' | head -1)"
-          LLD="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'ld.lld' | head -1)"
-          make \
-            CC="${CLANG:-clang}" \
-            CXX="${CLANGXX:-clang++}" \
-            LD="${LLD:-ld.lld}"
-
-      - name: Upload package + eboot
-        uses: actions/upload-artifact@v4
-        with:
-          name: homebrew
-          path: |
-            *.pkg
-            eboot.bin
-          if-no-files-found: warn
-          retention-days: 30
+          python3 tools/make_games.
