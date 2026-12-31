@@ -46,7 +46,7 @@ jobs:
       # خطوة توليد ملف الألعاب
       - name: Generate games list
         run: |
-          python3 your_script_or_generator.py
+          python3 tools/make_games.py
 
       - name: Build
         run: |
