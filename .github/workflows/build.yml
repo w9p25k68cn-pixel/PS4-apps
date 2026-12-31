@@ -17,14 +17,22 @@ jobs:
 
       - name: Install libssl1.1 (PkgTool.Core is .NET Core 3.1 and needs libssl1.1)
         run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y libssl-dev || true
+
           base="http://security.ubuntu.com/ubuntu/pool/main/o/openssl/"
-          ver="$(curl -s "$base" \
-            | grep -oE 'libssl\.1\_1\.1\.1f-[0-9a-z.~+]+_amd64\.deb' \
-            | sed -E 's/^libssl\.1\_1\.(.*)_amd64\.deb$/\1/' \
-            | sort -V | tail -1)"
-          echo "libssl1.1 version: $ver"
-          curl -sSL -o libssl1.1.deb "${base}libssl1.1_1.1.1f-${ver}_amd64.deb"
-          sudo dpkg -i libssl1.1.deb || sudo apt-get install -f -y
+          deb="$(curl -fsSL "$base" | grep -oE 'libssl1\.1_1\.1\.1[^"]*amd64\.deb' | sort -V | tail -1 || true)"
+          echo "Found deb: ${deb:-NONE}"
+
+          if [ -n "$deb" ]; then
+            curl -fsSL -o libssl1.1.deb "${base}${deb}"
+            sudo dpkg -i libssl1.1.deb || sudo apt-get install -f -y
+          fi
+
+          echo "--- SSL libs check ---"
+          ldconfig -p | grep -iE 'ssl|crypto' || true
+          find /usr /lib -name '*libssl*' 2>/dev/null || true
 
       - name: Download OpenOrbis toolchain (v0.5.4, LLVM 18)
         run: |
@@ -41,7 +49,12 @@ jobs:
         run: |
           mkdir -p sce_sys/about
           RS="$(find "$OO_PS4_TOOLCHAIN" -name right.sprx | head -1)"
-          if [ -n "$RS" ]; then cp "$RS" sce_sys/about/right.sprx; echo "copied $RS"; else echo "right.sprx not found in toolchain"; fi
+          if [ -n "$RS" ]; then
+            cp "$RS" sce_sys/about/right.sprx
+            echo "copied $RS"
+          else
+            echo "right.sprx not found in toolchain"
+          fi
 
       # خطوة توليد ملف الألعاب
       - name: Generate games list
@@ -51,7 +64,7 @@ jobs:
       - name: Build
         run: |
           export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-          export LD_LIBRARY_PATH=/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+          export LD_LIBRARY_PATH="/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           CLANG="$(find "$OO_PS4_TOOLCHAIN" -type f -name clang | head -1)"
           CLANGXX="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'clang++' | head -1)"
           LLD="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'ld.lld' | head -1)"
