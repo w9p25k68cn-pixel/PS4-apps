@@ -11,11 +11,11 @@
 
 #define LS_BG 0xFF14338Cu    /* sRGB (0.08, 0.20, 0.55) */
 #define LS_BAR 0xFFFFFFFFu   /* white */
-#define LS_TRACK 0xFF8A8FB2u /* the background 25 % of the way to white, in linear light */
-#define LS_X0 288            /* NDC x -0.7 .. 0.7 */
-#define LS_X1 1632
-#define LS_Y0 837 /* NDC y -0.55 .. -0.65 */
-#define LS_Y1 891
+#define LS_TRACK 0xFF2B3A75u /* darker blue-gray track */
+#define LS_X0 340
+#define LS_X1 1580
+#define LS_Y0 980            /* lower position */
+#define LS_Y1 1004           /* slimmer height */
 #define LS_MIN_US 20000u
 #define LS_STEPS 24
 
@@ -87,7 +87,11 @@ static void ls_start(int video, void* fb0, void* fb1) {
     g_ls.fb[0] = fb0;
     g_ls.fb[1] = fb1;
     g_ls.drawn_px = -1;
+    g_ls.total = 0;
+    g_ls.done = 0;
+    g_ls.nsteps = 0;
     for (int i = 0; i < LS_NFILES; i++) {
+        g_ls.counted[i] = 0;
         int fd = sceKernelOpen(g_ls_files[i], 0, 0);
         g_ls.size[i] = 0;
         if (fd >= 0) {
